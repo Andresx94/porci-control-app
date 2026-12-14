@@ -72,12 +72,21 @@ const separarInstante = (madre: Madre, campoDia: 'fechaRegistro' | 'fechaDescart
   return { ...madre, [campoDia]: diaLocal(instante), [campoInstante]: madre[campoInstante] ?? valor };
 };
 
+// Fecha de cada traspaso y tratamiento a día puro.
+const normalizarEventos = (c: Ciclo): Ciclo => {
+  const lista = <T extends { fecha?: string }>(items: T[]): T[] => items.map(i => normalizar(i, ['fecha']));
+  const copia = { ...c };
+  if (Array.isArray(c.traspasos)) copia.traspasos = lista(c.traspasos);
+  if (Array.isArray(c.tratamientos)) copia.tratamientos = lista(c.tratamientos);
+  return copia;
+};
+
 export function migrarDatos(datos: DatosGranja): DatosGranja {
   return {
     madres: datos.madres.map(m =>
       separarInstante(separarInstante(normalizar(m, ['fechaNacimiento']), 'fechaRegistro', 'registradoEn'), 'fechaDescarte', 'descartadoEn')
     ),
-    ciclos: datos.ciclos.map(c => normalizar(c, CAMPOS_CICLO)),
+    ciclos: datos.ciclos.map(c => normalizarEventos(normalizar(c, CAMPOS_CICLO))),
     alertas: datos.alertas.map(a => normalizar(a, ['fechaAlerta'])),
   };
 }

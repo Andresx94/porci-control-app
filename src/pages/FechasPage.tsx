@@ -39,8 +39,8 @@ const TIPOS: TipoFecha[] = [
     etiqueta: 'Fecha de parto (nacimiento de lechones)',
     corto: 'partos',
     fecha: c => c.fechaPartoReal,
-    columnas: ['Vivos', 'Muertos', 'Momias', 'Total'],
-    extra: c => [vacio(c.nacidosVivos), vacio(c.nacidosMuertos), vacio(c.momias), vacio(c.nacidosTotales)],
+    columnas: ['Vivos', 'Muertos', 'Momias', 'Ballicos', 'Total'],
+    extra: c => [vacio(c.nacidosVivos), vacio(c.nacidosMuertos), vacio(c.momias), vacio(c.ballicos), vacio(c.nacidosTotales)],
   },
   {
     id: 'destete',

@@ -31,6 +31,13 @@ const madreCompleta: Madre = {
   motivoDescarte: 'vieja',
   areteMadre: 'A-0',
   aretePadre: 'V-9',
+  raza: 'Híbrida',
+  color: 'Blanco',
+  procedencia: 'Local',
+  numeroTetas: 14,
+  lineaAbuela: false,
+  pesoDescarte: 210.5,
+  destinoDescarte: 'Vendida',
 };
 
 const cicloCompleto: Ciclo = {
@@ -59,6 +66,12 @@ const cicloCompleto: Ciclo = {
   pesoPromedioNacimiento: 1.35,
   pesoPromedioDestete: 7.8,
   observacionesDestete: 'od',
+  ballicos: 2,
+  sala: 'Sala 1',
+  jaula: '4',
+  causaBajas: 'Aplastados',
+  traspasos: [{ id: 'T1', tipo: 'recibe', fecha: '2026-04-30', areteMadre: 'A-0', cantidad: 2, observaciones: 'x' }],
+  tratamientos: [{ id: 'R1', para: 'lechones', fecha: '2026-05-01', descripcion: 'Hierro' }],
   fechaFallo: '2026-02-01',
   motivoFallo: 'repitio_celo',
   observacionesFallo: 'of',
@@ -147,6 +160,16 @@ describe('mapeo', () => {
   it('numeric que llega como texto pasa a número', () => {
     const f = { ...cicloANube(cicloCompleto, G), peso_promedio_nacimiento: '1.35', actualizado_en: '2026-01-02T08:00:00Z' };
     expect(cicloDeNube(f).pesoPromedioNacimiento).toBe(1.35);
+  });
+
+  it('peso_descarte (numeric) llega como texto y pasa a número; jsonb y booleano se leen bien', () => {
+    const f = { ...madreANube(madreCompleta, G), peso_descarte: '210.50', actualizado_en: '2026-01-02T08:00:00Z' };
+    const m = madreDeNube(f);
+    expect(m.pesoDescarte).toBe(210.5);
+    expect(m.lineaAbuela).toBe(false);
+    const c = cicloDeNube({ ...cicloANube({ ...cicloCompleto, traspasos: undefined, tratamientos: undefined }, G), actualizado_en: '2026-01-02T08:00:00Z' });
+    expect('traspasos' in c).toBe(false);
+    expect(cicloANube({ ...cicloCompleto, traspasos: undefined }, G).traspasos).toBeNull();
   });
 
   it('generarUuid devuelve un uuid v4', () => {

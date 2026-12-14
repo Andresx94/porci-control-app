@@ -18,9 +18,19 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { ArrowLeft, Baby, Calendar, Users, Check, Syringe, Pencil, XCircle } from 'lucide-react';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
+import { ArrowLeft, Baby, Calendar, Users, Check, Syringe, Pencil, XCircle, Plus, Trash2, ArrowLeftRight, Stethoscope } from 'lucide-react';
 import { toast } from 'sonner';
-import { Ciclo, MOTIVOS_FALLO, MotivoFallo, TipoCruce } from '@/types';
+import { Ciclo, DestinoTratamiento, MOTIVOS_FALLO, MotivoFallo, TipoCruce, TipoTraspaso } from '@/types';
 import { formatFecha as fmt, hoyISO, sumarDias } from '@/lib/fechas';
 
 const estadoLabels: Record<Ciclo['estadoCiclo'], string> = {
@@ -42,7 +52,7 @@ const Observaciones = ({ texto }: { texto?: string }) => texto ? (
 const DetalleCicloPage = () => {
   const { id: madreId, cicloId } = useParams<{ id: string; cicloId: string }>();
   const navigate = useNavigate();
-  const { obtenerMadre, ciclos, editarCruce, marcarFallido, registrarParto, registrarDestete, rolNube } = useGranja();
+  const { obtenerMadre, ciclos, editarCruce, marcarFallido, registrarParto, registrarDestete, agregarTraspaso, quitarTraspaso, agregarTratamiento, quitarTratamiento, rolNube } = useGranja();
   
   const madre = obtenerMadre(madreId!);
   const ciclo = ciclos.find(c => c.id === cicloId);
@@ -70,8 +80,26 @@ const DetalleCicloPage = () => {
     nacidosMuertos: 0,
     momias: 0,
     nacidosTotales: 0,
+    ballicos: '',
+    sala: '',
+    jaula: '',
     observaciones: '',
   });
+  const [showTraspaso, setShowTraspaso] = useState(false);
+  const [traspasoData, setTraspasoData] = useState({
+    tipo: 'recibe' as TipoTraspaso,
+    fecha: hoyISO(),
+    areteMadre: '',
+    cantidad: '',
+    observaciones: '',
+  });
+  const [showTratamiento, setShowTratamiento] = useState(false);
+  const [tratamientoData, setTratamientoData] = useState({
+    para: 'madre' as DestinoTratamiento,
+    fecha: hoyISO(),
+    descripcion: '',
+  });
+  const [quitar, setQuitar] = useState<{ tipo: 'traspaso' | 'tratamiento'; id: string } | null>(null);
   
   const [desteteData, setDesteteData] = useState({
     fechaDestete: hoyISO(),
@@ -79,6 +107,7 @@ const DetalleCicloPage = () => {
     muertesLactancia: 0,
     pesoPromedioNacimiento: '',
     pesoPromedioDestete: '',
+    causaBajas: '',
     observaciones: '',
   });
 
@@ -156,6 +185,9 @@ const DetalleCicloPage = () => {
       nacidosVivos: partoData.nacidosVivos,
       nacidosMuertos: partoData.nacidosMuertos,
       momias: partoData.momias,
+      ballicos: partoData.ballicos ? parseInt(partoData.ballicos, 10) : undefined,
+      sala: partoData.sala.trim() || undefined,
+      jaula: partoData.jaula.trim() || undefined,
       observaciones: partoData.observaciones.trim() || undefined,
     });
     toast.success('Parto registrado correctamente');
@@ -170,11 +202,61 @@ const DetalleCicloPage = () => {
       muertesLactancia: desteteData.muertesLactancia,
       pesoPromedioNacimiento: desteteData.pesoPromedioNacimiento ? parseFloat(desteteData.pesoPromedioNacimiento) : undefined,
       pesoPromedioDestete: desteteData.pesoPromedioDestete ? parseFloat(desteteData.pesoPromedioDestete) : undefined,
+      causaBajas: desteteData.causaBajas.trim() || undefined,
       observaciones: desteteData.observaciones.trim() || undefined,
     });
     toast.success('Destete registrado. Ciclo finalizado.');
     navigate(`/madres/${madreId}`);
   };
+
+  const abrirTraspaso = () => {
+    setTraspasoData({ tipo: 'recibe', fecha: hoyISO(), areteMadre: '', cantidad: '', observaciones: '' });
+    setShowTraspaso(true);
+  };
+
+  const handleGuardarTraspaso = (e: React.FormEvent) => {
+    e.preventDefault();
+    agregarTraspaso(ciclo.id, {
+      tipo: traspasoData.tipo,
+      fecha: traspasoData.fecha || undefined,
+      areteMadre: traspasoData.areteMadre.trim().toUpperCase() || undefined,
+      cantidad: traspasoData.cantidad ? parseInt(traspasoData.cantidad, 10) : undefined,
+      observaciones: traspasoData.observaciones.trim() || undefined,
+    });
+    toast.success('Traspaso registrado');
+    setShowTraspaso(false);
+  };
+
+  const abrirTratamiento = () => {
+    setTratamientoData({ para: 'madre', fecha: hoyISO(), descripcion: '' });
+    setShowTratamiento(true);
+  };
+
+  const handleGuardarTratamiento = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!tratamientoData.descripcion.trim()) {
+      toast.error('Describe el tratamiento');
+      return;
+    }
+    agregarTratamiento(ciclo.id, {
+      para: tratamientoData.para,
+      fecha: tratamientoData.fecha || undefined,
+      descripcion: tratamientoData.descripcion.trim(),
+    });
+    toast.success('Tratamiento registrado');
+    setShowTratamiento(false);
+  };
+
+  const confirmarQuitar = () => {
+    if (!quitar) return;
+    if (quitar.tipo === 'traspaso') quitarTraspaso(ciclo.id, quitar.id);
+    else quitarTratamiento(ciclo.id, quitar.id);
+    setQuitar(null);
+  };
+
+  const traspasos = ciclo.traspasos ?? [];
+  const tratamientos = ciclo.tratamientos ?? [];
+  const puedeQuitar = puede(rolNube, 'quitarTraspasoTratamiento');
 
   const updateNacidos = (field: 'nacidosVivos' | 'nacidosMuertos' | 'momias', value: number) => {
     setPartoData(prev => {
@@ -281,6 +363,9 @@ const DetalleCicloPage = () => {
                   <span>Vivos: {ciclo.nacidosVivos}</span>
                   <span>Muertos: {ciclo.nacidosMuertos}</span>
                   <span>Momias: {ciclo.momias ?? 0}</span>
+                  {ciclo.ballicos !== undefined && <span>Ballicos: {ciclo.ballicos}</span>}
+                  {ciclo.sala && <span>Sala: {ciclo.sala}</span>}
+                  {ciclo.jaula && <span>Jaula: {ciclo.jaula}</span>}
                 </div>
                 <Observaciones texto={ciclo.observacionesParto} />
               </div>
@@ -305,9 +390,105 @@ const DetalleCicloPage = () => {
                     </span>
                   )}
                 </div>
+                {ciclo.causaBajas && (
+                  <div className="text-sm border-t border-border/60 pt-2">
+                    <span className="text-muted-foreground">Causa de las bajas</span>
+                    <p className="whitespace-pre-wrap break-words">{ciclo.causaBajas}</p>
+                  </div>
+                )}
                 <Observaciones texto={ciclo.observacionesDestete} />
               </div>
             )}
+          </CardContent>
+        </Card>
+
+        {/* Traspasos de lechones */}
+        {(ciclo.fechaPartoReal || traspasos.length > 0) && (
+          <Card>
+            <CardHeader className="pb-3">
+              <div className="flex items-center justify-between gap-2">
+                <CardTitle className="text-lg flex items-center gap-2">
+                  <ArrowLeftRight className="h-4 w-4" />
+                  Traspasos de lechones
+                </CardTitle>
+                {puede(rolNube, 'registrarTraspaso') && (
+                  <Button variant="outline" size="sm" className="h-8" onClick={abrirTraspaso}>
+                    <Plus className="h-3.5 w-3.5 mr-1.5" />
+                    Agregar
+                  </Button>
+                )}
+              </div>
+            </CardHeader>
+            <CardContent className="space-y-2">
+              {traspasos.length === 0 && <p className="text-sm text-muted-foreground">Sin traspasos</p>}
+              {traspasos.map(t => (
+                <div key={t.id} className="p-3 bg-muted rounded-lg flex items-start justify-between gap-2">
+                  <div className="text-sm min-w-0">
+                    <p className="font-medium">
+                      {t.tipo === 'recibe' ? 'Recibe' : 'Traspasa'}
+                      {t.cantidad !== undefined && ` ${t.cantidad}`}
+                      {t.areteMadre && <span className="font-normal text-muted-foreground">{t.tipo === 'recibe' ? ' de ' : ' a '}{t.areteMadre}</span>}
+                    </p>
+                    <p className="text-muted-foreground">{fmt(t.fecha)}</p>
+                    {t.observaciones && <p className="text-muted-foreground whitespace-pre-wrap break-words">{t.observaciones}</p>}
+                  </div>
+                  {puedeQuitar && (
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="h-8 w-8 flex-shrink-0 text-destructive"
+                      aria-label="Quitar traspaso"
+                      onClick={() => setQuitar({ tipo: 'traspaso', id: t.id })}
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </Button>
+                  )}
+                </div>
+              ))}
+            </CardContent>
+          </Card>
+        )}
+
+        {/* Tratamientos */}
+        <Card>
+          <CardHeader className="pb-3">
+            <div className="flex items-center justify-between gap-2">
+              <CardTitle className="text-lg flex items-center gap-2">
+                <Stethoscope className="h-4 w-4" />
+                Tratamientos
+              </CardTitle>
+              {puede(rolNube, 'registrarTratamiento') && (
+                <Button variant="outline" size="sm" className="h-8" onClick={abrirTratamiento}>
+                  <Plus className="h-3.5 w-3.5 mr-1.5" />
+                  Agregar
+                </Button>
+              )}
+            </div>
+          </CardHeader>
+          <CardContent className="space-y-2">
+            {tratamientos.length === 0 && <p className="text-sm text-muted-foreground">Sin tratamientos</p>}
+            {tratamientos.map(t => (
+              <div key={t.id} className="p-3 bg-muted rounded-lg flex items-start justify-between gap-2">
+                <div className="text-sm min-w-0">
+                  <p className="font-medium">
+                    {t.para === 'madre' ? 'Madre' : 'Lechones'}
+                    <span className="font-normal text-muted-foreground"> · {fmt(t.fecha)}</span>
+                  </p>
+                  <p className="whitespace-pre-wrap break-words">{t.descripcion}</p>
+                </div>
+                {puedeQuitar && (
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="h-8 w-8 flex-shrink-0 text-destructive"
+                    aria-label="Quitar tratamiento"
+                    onClick={() => setQuitar({ tipo: 'tratamiento', id: t.id })}
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </Button>
+                )}
+              </div>
+            ))}
           </CardContent>
         </Card>
 
@@ -391,6 +572,35 @@ const DetalleCicloPage = () => {
                 <div className="p-3 bg-muted rounded-lg text-center">
                   <span className="text-sm text-muted-foreground">Total nacidos: </span>
                   <span className="font-bold text-lg">{partoData.nacidosTotales}</span>
+                </div>
+
+                <div className="grid grid-cols-3 gap-3">
+                  <div className="space-y-2">
+                    <Label htmlFor="ballicos">Ballicos</Label>
+                    <Input
+                      id="ballicos"
+                      inputMode="numeric"
+                      placeholder="0"
+                      value={partoData.ballicos}
+                      onChange={(e) => setPartoData(prev => ({ ...prev, ballicos: e.target.value.replace(/\D/g, '') }))}
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="sala">Sala</Label>
+                    <Input
+                      id="sala"
+                      value={partoData.sala}
+                      onChange={(e) => setPartoData(prev => ({ ...prev, sala: e.target.value }))}
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="jaula">Jaula</Label>
+                    <Input
+                      id="jaula"
+                      value={partoData.jaula}
+                      onChange={(e) => setPartoData(prev => ({ ...prev, jaula: e.target.value }))}
+                    />
+                  </div>
                 </div>
 
                 <div className="space-y-2">
@@ -481,6 +691,17 @@ const DetalleCicloPage = () => {
                       onChange={(e) => setDesteteData(prev => ({ ...prev, pesoPromedioDestete: e.target.value }))}
                     />
                   </div>
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="causaBajas">Causa de las bajas</Label>
+                  <Textarea
+                    id="causaBajas"
+                    placeholder="Ej: aplastados, diarrea..."
+                    value={desteteData.causaBajas}
+                    onChange={(e) => setDesteteData(prev => ({ ...prev, causaBajas: e.target.value }))}
+                    rows={2}
+                  />
                 </div>
 
                 <div className="space-y-2">
@@ -664,8 +885,152 @@ const DetalleCicloPage = () => {
           </form>
         </DialogContent>
       </Dialog>
+
+      {/* Agregar traspaso */}
+      <Dialog open={showTraspaso} onOpenChange={setShowTraspaso}>
+        <DialogContent className="max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Traspaso de lechones</DialogTitle>
+            <DialogDescription>Lechones que esta madre recibe de otra o le pasa a otra.</DialogDescription>
+          </DialogHeader>
+          <form onSubmit={handleGuardarTraspaso} className="space-y-4">
+            <div className="grid grid-cols-2 gap-2">
+              {(['recibe', 'traspasa'] as TipoTraspaso[]).map(tipo => (
+                <Button
+                  key={tipo}
+                  type="button"
+                  variant={traspasoData.tipo === tipo ? 'default' : 'outline'}
+                  onClick={() => setTraspasoData(prev => ({ ...prev, tipo }))}
+                >
+                  {tipo === 'recibe' ? 'Recibe' : 'Traspasa'}
+                </Button>
+              ))}
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="trFecha">Fecha</Label>
+              <Input
+                id="trFecha"
+                type="date"
+                value={traspasoData.fecha}
+                onChange={(e) => setTraspasoData(prev => ({ ...prev, fecha: e.target.value }))}
+              />
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-2">
+                <Label htmlFor="trMadre">Otra madre (arete)</Label>
+                <Input
+                  id="trMadre"
+                  value={traspasoData.areteMadre}
+                  onChange={(e) => setTraspasoData(prev => ({ ...prev, areteMadre: e.target.value }))}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="trCantidad">Cantidad</Label>
+                <Input
+                  id="trCantidad"
+                  inputMode="numeric"
+                  value={traspasoData.cantidad}
+                  onChange={(e) => setTraspasoData(prev => ({ ...prev, cantidad: e.target.value.replace(/\D/g, '') }))}
+                />
+              </div>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="trObs">Observaciones</Label>
+              <Textarea
+                id="trObs"
+                value={traspasoData.observaciones}
+                onChange={(e) => setTraspasoData(prev => ({ ...prev, observaciones: e.target.value }))}
+                rows={2}
+              />
+            </div>
+            <DialogFooter className="gap-2">
+              <Button type="button" variant="outline" onClick={() => setShowTraspaso(false)}>
+                Cancelar
+              </Button>
+              <Button type="submit">
+                <Check className="h-4 w-4 mr-2" />
+                Guardar
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* Agregar tratamiento */}
+      <Dialog open={showTratamiento} onOpenChange={setShowTratamiento}>
+        <DialogContent className="max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Tratamiento</DialogTitle>
+          </DialogHeader>
+          <form onSubmit={handleGuardarTratamiento} className="space-y-4">
+            <div className="grid grid-cols-2 gap-2">
+              {(['madre', 'lechones'] as DestinoTratamiento[]).map(para => (
+                <Button
+                  key={para}
+                  type="button"
+                  variant={tratamientoData.para === para ? 'default' : 'outline'}
+                  onClick={() => setTratamientoData(prev => ({ ...prev, para }))}
+                >
+                  {para === 'madre' ? 'Madre' : 'Lechones'}
+                </Button>
+              ))}
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="tmFecha">Fecha</Label>
+              <Input
+                id="tmFecha"
+                type="date"
+                value={tratamientoData.fecha}
+                onChange={(e) => setTratamientoData(prev => ({ ...prev, fecha: e.target.value }))}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="tmDescripcion">Descripción *</Label>
+              <Textarea
+                id="tmDescripcion"
+                placeholder="Ej: antibiótico, hierro, vitaminas..."
+                value={tratamientoData.descripcion}
+                onChange={(e) => setTratamientoData(prev => ({ ...prev, descripcion: e.target.value }))}
+                rows={3}
+              />
+            </div>
+            <DialogFooter className="gap-2">
+              <Button type="button" variant="outline" onClick={() => setShowTratamiento(false)}>
+                Cancelar
+              </Button>
+              <Button type="submit">
+                <Check className="h-4 w-4 mr-2" />
+                Guardar
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* Confirmar quitar */}
+      <AlertDialog open={!!quitar} onOpenChange={(abierto) => !abierto && setQuitar(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              {quitar?.tipo === 'traspaso' ? '¿Quitar este traspaso?' : '¿Quitar este tratamiento?'}
+            </AlertDialogTitle>
+            <AlertDialogDescription>Esta acción no se puede deshacer.</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogAction onClick={confirmarQuitar}>Quitar</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </PageLayout>
   );
 };
 
-export default DetalleCicloPage;
+// Con key, cambiar de ruta (p. ej. con Atrás) reinicia diálogos y formularios:
+// así nunca se guardan datos de una ficha en otra.
+const DetalleCicloPageConClave = () => {
+  const { cicloId } = useParams<{ cicloId: string }>();
+  return <DetalleCicloPage key={cicloId} />;
+};
+
+export default DetalleCicloPageConClave;

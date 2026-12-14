@@ -15,6 +15,26 @@ export const MOTIVOS_FALLO: Record<MotivoFallo, string> = {
   otro: 'Otro',
 };
 
+export type TipoTraspaso = 'recibe' | 'traspasa';
+
+export interface Traspaso {
+  id: string;
+  tipo: TipoTraspaso;
+  fecha?: string;          // 'AAAA-MM-DD'
+  areteMadre?: string;     // la otra madre
+  cantidad?: number;
+  observaciones?: string;
+}
+
+export type DestinoTratamiento = 'madre' | 'lechones';
+
+export interface Tratamiento {
+  id: string;
+  para: DestinoTratamiento;
+  fecha?: string;          // 'AAAA-MM-DD'
+  descripcion: string;
+}
+
 export interface Madre {
   id: string;
   arete: string;
@@ -29,6 +49,14 @@ export interface Madre {
   // Genealogía
   areteMadre?: string;
   aretePadre?: string;
+  // Datos del Excel antiguo
+  raza?: string;
+  color?: string;
+  procedencia?: string;
+  numeroTetas?: number;
+  lineaAbuela?: boolean;
+  pesoDescarte?: number;          // kg al descarte
+  destinoDescarte?: string;       // a quién se vendió / murió / perdida
 }
 
 export interface Ciclo {
@@ -54,6 +82,9 @@ export interface Ciclo {
   nacidosMuertos?: number;
   momias?: number;
   observacionesParto?: string;
+  ballicos?: number;              // lechones débiles al nacer
+  sala?: string;                  // sala de maternidad
+  jaula?: string;
   // Datos de lactancia/destete
   fechaDestete?: string;
   destetados?: number;
@@ -61,6 +92,9 @@ export interface Ciclo {
   pesoPromedioNacimiento?: number;
   pesoPromedioDestete?: number;
   observacionesDestete?: string;
+  causaBajas?: string;            // texto libre de las muertes en lactancia
+  traspasos?: Traspaso[];
+  tratamientos?: Tratamiento[];
   // Intento fallido: no quedó preñada
   fechaFallo?: string;
   motivoFallo?: MotivoFallo;
@@ -105,6 +139,9 @@ export interface DatosParto {
   nacidosVivos: number;
   nacidosMuertos: number;
   momias: number;
+  ballicos?: number;
+  sala?: string;
+  jaula?: string;
   observaciones?: string;
 }
 
@@ -120,5 +157,6 @@ export interface DatosDestete {
   muertesLactancia: number;
   pesoPromedioNacimiento?: number;
   pesoPromedioDestete?: number;
+  causaBajas?: string;
   observaciones?: string;
 }

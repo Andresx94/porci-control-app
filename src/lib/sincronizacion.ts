@@ -1,6 +1,6 @@
 // Sincronización con la nube: lógica pura, sin importar supabase.
 // Todo acceso a localStorage pasa por datos.ts.
-import { Ciclo, Madre, MotivoFallo, EstadoCiclo, EstadoMadre, TipoCruce } from '@/types';
+import { Ciclo, Madre, MotivoFallo, EstadoCiclo, EstadoMadre, TipoCruce, Traspaso, Tratamiento } from '@/types';
 import {
   agregarConflicto,
   CursorNube,
@@ -55,6 +55,11 @@ const numero = (v: unknown): number | undefined => {
   return Number.isNaN(n) ? undefined : n;
 };
 
+const booleano = (v: unknown): boolean | undefined => (typeof v === 'boolean' ? v : undefined);
+
+// jsonb: llega ya como arreglo; cualquier otra cosa (null, objeto) se ignora.
+const arreglo = <T>(v: unknown): T[] | undefined => (Array.isArray(v) ? (v as T[]) : undefined);
+
 // Instante de la nube (con microsegundos y +00:00) a ISO estándar.
 const instante = (v: unknown): string | undefined => {
   const t = texto(v);
@@ -81,6 +86,13 @@ export function madreANube(m: Madre, granjaId: string): Fila {
     motivo_descarte: nulo(m.motivoDescarte),
     arete_madre: nulo(m.areteMadre),
     arete_padre: nulo(m.aretePadre),
+    raza: nulo(m.raza),
+    color: nulo(m.color),
+    procedencia: nulo(m.procedencia),
+    numero_tetas: nulo(m.numeroTetas),
+    linea_abuela: nulo(m.lineaAbuela),
+    peso_descarte: nulo(m.pesoDescarte),
+    destino_descarte: nulo(m.destinoDescarte),
     // Solo se usa al insertar; el servidor conserva el original al actualizar.
     creado_en: nulo(m.registradoEn),
   };
@@ -100,6 +112,13 @@ export function madreDeNube(f: Fila): Madre {
     motivoDescarte: texto(f.motivo_descarte),
     areteMadre: texto(f.arete_madre),
     aretePadre: texto(f.arete_padre),
+    raza: texto(f.raza),
+    color: texto(f.color),
+    procedencia: texto(f.procedencia),
+    numeroTetas: numero(f.numero_tetas),
+    lineaAbuela: booleano(f.linea_abuela),
+    pesoDescarte: numero(f.peso_descarte),
+    destinoDescarte: texto(f.destino_descarte),
   });
 }
 
@@ -131,6 +150,12 @@ export function cicloANube(c: Ciclo, granjaId: string): Fila {
     peso_promedio_nacimiento: nulo(c.pesoPromedioNacimiento),
     peso_promedio_destete: nulo(c.pesoPromedioDestete),
     observaciones_destete: nulo(c.observacionesDestete),
+    ballicos: nulo(c.ballicos),
+    sala: nulo(c.sala),
+    jaula: nulo(c.jaula),
+    causa_bajas: nulo(c.causaBajas),
+    traspasos: nulo(c.traspasos),
+    tratamientos: nulo(c.tratamientos),
     fecha_fallo: nulo(c.fechaFallo),
     motivo_fallo: nulo(c.motivoFallo),
     observaciones_fallo: nulo(c.observacionesFallo),
@@ -167,6 +192,12 @@ export function cicloDeNube(f: Fila): Ciclo {
     pesoPromedioNacimiento: numero(f.peso_promedio_nacimiento),
     pesoPromedioDestete: numero(f.peso_promedio_destete),
     observacionesDestete: texto(f.observaciones_destete),
+    ballicos: numero(f.ballicos),
+    sala: texto(f.sala),
+    jaula: texto(f.jaula),
+    causaBajas: texto(f.causa_bajas),
+    traspasos: arreglo<Traspaso>(f.traspasos),
+    tratamientos: arreglo<Tratamiento>(f.tratamientos),
     fechaFallo: texto(f.fecha_fallo),
     motivoFallo: texto(f.motivo_fallo) as MotivoFallo | undefined,
     observacionesFallo: texto(f.observaciones_fallo),

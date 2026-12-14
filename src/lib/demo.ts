@@ -2,7 +2,7 @@ import { Alerta, Ciclo, Madre, MotivoFallo, TipoCruce } from '@/types';
 import { calcularFechasCiclo, sumarDias } from '@/lib/fechas';
 
 // Subir este número cuando cambien los datos de ejemplo, para que se regeneren.
-export const VERSION_DEMO = '2';
+export const VERSION_DEMO = '3';
 
 export interface DatosGranja {
   madres: Madre[];
@@ -75,9 +75,9 @@ export function crearDatosDemo(hoy: string): DatosGranja {
   return {
     madres: [
       // En gestación
-      madre('162', 'gestacion', 420, 980, { areteMadre: '25(6-3)', aretePadre: 'Canelo', observaciones: 'Buena madre, tranquila al parir.' }),
-      madre('32', 'gestacion', 400, 900, { aretePadre: 'Duroc grande' }),
-      madre('25(6-3)', 'gestacion', 760, 1400, { observaciones: 'Abuela: lleva numeración antigua.' }),
+      madre('162', 'gestacion', 420, 980, { areteMadre: '25(6-3)', aretePadre: 'Canelo', observaciones: 'Buena madre, tranquila al parir.', raza: 'Híbrida', color: 'Blanco', procedencia: 'Local', numeroTetas: 14 }),
+      madre('32', 'gestacion', 400, 900, { aretePadre: 'Duroc grande', raza: 'Híbrida', color: 'Colorado', procedencia: 'Comprada' }),
+      madre('25(6-3)', 'gestacion', 760, 1400, { observaciones: 'Abuela: lleva numeración antigua.', raza: 'Híbrida', color: 'Blanco', procedencia: 'Local', numeroTetas: 12, lineaAbuela: true }),
       madre('88', 'gestacion', 380, 820),
       madre('9', 'gestacion', 500, 1050, { aretePadre: 'Canelo' }),
       madre('M-07', 'gestacion', 240, 560),
@@ -100,12 +100,17 @@ export function crearDatosDemo(hoy: string): DatosGranja {
       madre('M-21', 'vacia', 20, 250),
       madre('103', 'activa', 12, 230, { areteMadre: '32', observaciones: 'Primeriza, aún sin cruce.' }),
       // Descartadas
-      madre('D9', 'descartada', 800, 1600, { fechaDescarte: hace(45), motivoDescarte: 'Edad avanzada y camadas pequeñas' }),
+      madre('D9', 'descartada', 800, 1600, { fechaDescarte: hace(45), motivoDescarte: 'Edad avanzada y camadas pequeñas', raza: 'Híbrida', color: 'Blanco', procedencia: 'Local', pesoDescarte: 210.5, destinoDescarte: 'Vendida a don Pedro' }),
       madre('D3', 'descartada', 260, 700, { fechaDescarte: hace(2), motivoDescarte: 'Repitió celo dos veces' }),
     ],
     ciclos: [
       // Eventos de hoy y próximos días
-      ciclo('162', 1, 290, 'finalizado', 'Canelo', 'monta_natural', { ...parto(175, 11, 1, 0), ...destete(147, 10, 1, 1.42, 7.1) }),
+      ciclo('162', 1, 290, 'finalizado', 'Canelo', 'monta_natural', {
+        ...parto(175, 11, 1, 0), ...destete(147, 10, 1, 1.42, 7.1),
+        ballicos: 1, sala: '1', jaula: '4', causaBajas: 'Aplastado por la madre',
+        traspasos: [{ id: 'demo-162-t1', tipo: 'traspasa', fecha: hace(170), areteMadre: '32', cantidad: 2, observaciones: 'Camada numerosa' }],
+        tratamientos: [{ id: 'demo-162-r1', para: 'lechones', fecha: hace(172), descripcion: 'Hierro a los 3 días' }],
+      }),
       ciclo('162', 2, 110, 'gestacion', '33-47', 'inseminacion', { observacionesCruce: 'Celo firme, se repitió a las 12 horas.' }), // enjaule hoy
       ciclo('32', 1, 300, 'finalizado', 'Duroc grande', 'monta_natural', { ...parto(185, 9, 0, 1), ...destete(157, 9, 0, 1.38, 6.8) }),
       ciclo('32', 2, 118, 'gestacion', 'Duroc grande', 'monta_natural', { observacionesCruce: 'Parto atrasado: vigilar.' }),
@@ -129,7 +134,12 @@ export function crearDatosDemo(hoy: string): DatosGranja {
       ciclo('104', 1, 3, 'gestacion', 'Duroc grande', 'monta_natural', { observacionesCruce: 'Monta tranquila.' }),
       ciclo('B-12', 1, 2, 'gestacion', '33-47', 'inseminacion'),
       // Lactancia
-      ciclo('14', 1, 117, 'lactancia', 'Canelo', 'monta_natural', parto(2, 11, 0, 0, 'Parió en la madrugada.')),
+      ciclo('14', 1, 117, 'lactancia', 'Canelo', 'monta_natural', {
+        ...parto(2, 11, 0, 0, 'Parió en la madrugada.'),
+        ballicos: 2, sala: '2', jaula: '7',
+        traspasos: [{ id: 'demo-14-t1', tipo: 'recibe', fecha: hace(1), areteMadre: 'A12', cantidad: 1 }],
+        tratamientos: [{ id: 'demo-14-r1', para: 'madre', fecha: hace(1), descripcion: 'Oxitocina' }],
+      }),
       ciclo('A12', 1, 122, 'lactancia', 'Duroc grande', 'monta_natural', parto(7, 9, 1, 0)),
       ciclo('A1', 1, 130, 'lactancia', '33-47', 'inseminacion', parto(15, 12, 1, 0, 'Parto de noche, sin ayuda.')),
       ciclo('77', 1, 140, 'lactancia', 'Canelo', 'monta_natural', parto(25, 10, 0, 1)),

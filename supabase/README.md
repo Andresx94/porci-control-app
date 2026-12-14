@@ -7,11 +7,11 @@
 
 4. `20261128000001_trabajadores.sql`: trabajadores. Añade `vence_en` y `nombre` a `miembros`, la tabla `invitaciones`, las funciones `rol_en` y `canjear_invitacion`, y los triggers que limitan al `operario` (Postgres estándar). Redefine `es_miembro` y `es_dueno` para que un acceso vencido deje de valer.
 5. `20261128000002_trabajadores_supabase.sql`: permisos de Supabase para lo anterior.
-
+6. `20261214000001_campos_excel.sql`: campos nuevos para importar el Excel antiguo (madres: raza, color, procedencia, tetas, línea abuela, peso y destino al descarte; ciclos: ballicos, sala, jaula, causa de bajas, traspasos y tratamientos) y redefine `restringir_operario()` (Postgres estándar).
 En un VPS solo se reemplazan la 3 y la 5.
 
 ## Aplicarlas
-Pegar las 5 en orden en el SQL Editor del panel de Supabase, o `supabase db push` con la CLI. Si ya aplicaste las 3 primeras, pega solo la 4 y la 5 (en ese orden).
+Pegar todas en orden en el SQL Editor del panel de Supabase, o `supabase db push` con la CLI. Si ya aplicaste las anteriores, pega solo la 6.
 
 ## Registro cerrado
 Authentication → Sign In / Providers → desactivar "Allow new users to sign up".
@@ -24,7 +24,7 @@ Authentication → Sign In / Providers → **Allow anonymous sign-ins**.
 
 Se recomienda dejar el registro normal ("Allow new users to sign up") desactivado: los anónimos no pasan por ahí. Un anónimo sin invitación canjeada no es miembro de ninguna granja y no ve datos.
 
-El trabajador solo puede crear cruces (ciclos nuevos) y llenar campos vacíos de parto, destete y fallo; no crea madres, no edita lo ya escrito, no descarta ni borra. Lo imponen los triggers `madres_restringir_operario` y `ciclos_restringir_operario`, no solo la app.
+El trabajador solo puede crear cruces (ciclos nuevos) y llenar campos vacíos de parto, destete y fallo; no crea madres, no edita lo ya escrito, no descarta ni borra. En `traspasos` y `tratamientos` solo puede agregar elementos: no quita ni cambia los que ya existen. Lo imponen los triggers `madres_restringir_operario` y `ciclos_restringir_operario`, no solo la app.
 
 ## Crear la granja y el primer dueño
 Ejecutar en el SQL Editor (rol admin, sin restricciones):

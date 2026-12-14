@@ -14,6 +14,9 @@ export type Accion =
   | 'registrarParto'
   | 'registrarDestete'
   | 'registrarFallo'
+  | 'registrarTraspaso'
+  | 'registrarTratamiento'
+  | 'quitarTraspasoTratamiento'
   | 'verReportes'
   | 'exportarImportar'
   | 'borrarDatos'
@@ -27,6 +30,8 @@ const ACCIONES_OPERARIO: ReadonlySet<Accion> = new Set<Accion>([
   'registrarParto',
   'registrarDestete',
   'registrarFallo',
+  'registrarTraspaso',
+  'registrarTratamiento',
 ]);
 
 // rol null = dueño, demo o sin nube: todo permitido.

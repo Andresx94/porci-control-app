@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
-import { Madre, Ciclo, Alerta, EstadisticasDashboard, EstadoMadre, DatosCruce, DatosParto, DatosDestete, DatosFallo } from '@/types';
+import { Madre, Ciclo, Alerta, Traspaso, Tratamiento, EstadisticasDashboard, EstadoMadre, DatosCruce, DatosParto, DatosDestete, DatosFallo } from '@/types';
 import { ordenarCiclos, siguienteCiclo } from '@/lib/ciclos';
 import { calcularFechasCiclo, esProximaAParir, hoyISO } from '@/lib/fechas';
 import { alertasIguales, calcularAlertas } from '@/lib/alertas';
@@ -54,7 +54,7 @@ interface GranjaContextType {
   // Acciones Madres
   agregarMadre: (madre: Omit<Madre, 'id' | 'fechaRegistro'>) => Madre;
   actualizarMadre: (id: string, datos: Partial<Madre>) => void;
-  descartarMadre: (id: string, motivo: string) => void;
+  descartarMadre: (id: string, motivo: string, extras?: { pesoDescarte?: number; destinoDescarte?: string }) => void;
   obtenerMadre: (id: string) => Madre | undefined;
   
   // Acciones Ciclos
@@ -64,6 +64,10 @@ interface GranjaContextType {
   proximoCiclo: (madreId: string) => { numeroCiclo: number; intento: number };
   registrarParto: (cicloId: string, datosParto: DatosParto) => void;
   registrarDestete: (cicloId: string, datosDestete: DatosDestete) => void;
+  agregarTraspaso: (cicloId: string, t: Omit<Traspaso, 'id'>) => void;
+  quitarTraspaso: (cicloId: string, id: string) => void;
+  agregarTratamiento: (cicloId: string, t: Omit<Tratamiento, 'id'>) => void;
+  quitarTratamiento: (cicloId: string, id: string) => void;
   obtenerCiclosMadre: (madreId: string) => Ciclo[];
   obtenerCicloActual: (madreId: string) => Ciclo | undefined;
   
@@ -377,7 +381,7 @@ export function GranjaProvider({ children }: { children: React.ReactNode }) {
     setMadres(prev => prev.map(m => m.id === id ? { ...m, ...datos } : m));
   }, [denegar]);
 
-  const descartarMadre = useCallback((id: string, motivo: string) => {
+  const descartarMadre = useCallback((id: string, motivo: string, extras?: { pesoDescarte?: number; destinoDescarte?: string }) => {
     if (denegar('descartarMadre')) return;
     setMadres(prev => prev.map(m => m.id === id ? {
       ...m,
@@ -385,6 +389,8 @@ export function GranjaProvider({ children }: { children: React.ReactNode }) {
       fechaDescarte: hoyISO(),
       descartadoEn: new Date().toISOString(),
       motivoDescarte: motivo,
+      pesoDescarte: extras?.pesoDescarte,
+      destinoDescarte: extras?.destinoDescarte,
     } : m));
   }, [denegar]);
 
@@ -465,6 +471,9 @@ export function GranjaProvider({ children }: { children: React.ReactNode }) {
         nacidosVivos: datosParto.nacidosVivos,
         nacidosMuertos: datosParto.nacidosMuertos,
         momias: datosParto.momias,
+        ballicos: datosParto.ballicos,
+        sala: datosParto.sala,
+        jaula: datosParto.jaula,
         observacionesParto: datosParto.observaciones,
         estadoCiclo: 'lactancia',
         fechaActualizacion: new Date().toISOString(),
@@ -489,6 +498,7 @@ export function GranjaProvider({ children }: { children: React.ReactNode }) {
         pesoPromedioNacimiento: datosDestete.pesoPromedioNacimiento,
         pesoPromedioDestete: datosDestete.pesoPromedioDestete,
         observacionesDestete: datosDestete.observaciones,
+        causaBajas: datosDestete.causaBajas,
         estadoCiclo: 'finalizado',
         fechaActualizacion: new Date().toISOString(),
       };
@@ -499,6 +509,43 @@ export function GranjaProvider({ children }: { children: React.ReactNode }) {
       cambiarEstadoMadre(ciclo.madreId, 'vacia');
     }
   }, [ciclos, cambiarEstadoMadre, denegarCiclo]);
+
+  // Traspasos y tratamientos: el trabajador solo agrega; quitar es del dueño.
+  const agregarTraspaso = useCallback((cicloId: string, t: Omit<Traspaso, 'id'>) => {
+    if (denegar('registrarTraspaso')) return;
+    setCiclos(prev => prev.map(c => c.id !== cicloId ? c : {
+      ...c,
+      traspasos: [...(c.traspasos ?? []), { ...t, id: generarUuid() }],
+      fechaActualizacion: new Date().toISOString(),
+    }));
+  }, [denegar]);
+
+  const quitarTraspaso = useCallback((cicloId: string, id: string) => {
+    if (denegar('quitarTraspasoTratamiento')) return;
+    setCiclos(prev => prev.map(c => {
+      if (c.id !== cicloId || !c.traspasos) return c;
+      const resto = c.traspasos.filter(x => x.id !== id);
+      return { ...c, traspasos: resto.length ? resto : undefined, fechaActualizacion: new Date().toISOString() };
+    }));
+  }, [denegar]);
+
+  const agregarTratamiento = useCallback((cicloId: string, t: Omit<Tratamiento, 'id'>) => {
+    if (denegar('registrarTratamiento')) return;
+    setCiclos(prev => prev.map(c => c.id !== cicloId ? c : {
+      ...c,
+      tratamientos: [...(c.tratamientos ?? []), { ...t, id: generarUuid() }],
+      fechaActualizacion: new Date().toISOString(),
+    }));
+  }, [denegar]);
+
+  const quitarTratamiento = useCallback((cicloId: string, id: string) => {
+    if (denegar('quitarTraspasoTratamiento')) return;
+    setCiclos(prev => prev.map(c => {
+      if (c.id !== cicloId || !c.tratamientos) return c;
+      const resto = c.tratamientos.filter(x => x.id !== id);
+      return { ...c, tratamientos: resto.length ? resto : undefined, fechaActualizacion: new Date().toISOString() };
+    }));
+  }, [denegar]);
 
   const obtenerCiclosMadre = useCallback((madreId: string) => {
     return ordenarCiclos(ciclos.filter(c => c.madreId === madreId));
@@ -529,6 +576,10 @@ export function GranjaProvider({ children }: { children: React.ReactNode }) {
       proximoCiclo,
       registrarParto,
       registrarDestete,
+      agregarTraspaso,
+      quitarTraspaso,
+      agregarTratamiento,
+      quitarTratamiento,
       obtenerCiclosMadre,
       obtenerCicloActual,
       marcarAlertaLeida,

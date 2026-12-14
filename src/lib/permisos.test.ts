@@ -4,7 +4,8 @@ import type { Ciclo } from '@/types';
 
 const TODAS: Accion[] = [
   'ver', 'crearMadre', 'editarMadre', 'descartarMadre', 'crearCruce', 'editarCruce',
-  'registrarParto', 'registrarDestete', 'registrarFallo', 'verReportes',
+  'registrarParto', 'registrarDestete', 'registrarFallo', 'registrarTraspaso', 'registrarTratamiento',
+  'quitarTraspasoTratamiento', 'verReportes',
   'exportarImportar', 'borrarDatos', 'verDemo', 'gestionarTrabajadores', 'verAjustesGranja',
 ];
 
@@ -16,14 +17,14 @@ describe('puede', () => {
     }
   });
 
-  it('el trabajador solo ve, crea cruces y registra parto, destete y fallo', () => {
+  it('el trabajador solo ve, crea cruces y registra parto, destete, fallo, traspasos y tratamientos', () => {
     const permitidas = TODAS.filter(a => puede('operario', a));
-    expect(permitidas.sort()).toEqual(['crearCruce', 'registrarDestete', 'registrarFallo', 'registrarParto', 'ver']);
+    expect(permitidas.sort()).toEqual(['crearCruce', 'registrarDestete', 'registrarFallo', 'registrarParto', 'registrarTraspaso', 'registrarTratamiento', 'ver']);
   });
 
   it('el trabajador no crea madres, no edita, no descarta ni ve reportes o trabajadores', () => {
     for (const a of ['crearMadre', 'editarMadre', 'descartarMadre', 'editarCruce', 'verReportes',
-      'exportarImportar', 'borrarDatos', 'verDemo', 'gestionarTrabajadores', 'verAjustesGranja'] as Accion[]) {
+      'exportarImportar', 'borrarDatos', 'verDemo', 'gestionarTrabajadores', 'verAjustesGranja', 'quitarTraspasoTratamiento'] as Accion[]) {
       expect(puede('operario', a)).toBe(false);
     }
   });

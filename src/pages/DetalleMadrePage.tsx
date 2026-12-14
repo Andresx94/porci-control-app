@@ -18,7 +18,9 @@ import {
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { ArrowLeft, Calendar, Plus, Trash2, RefreshCw } from 'lucide-react';
+import { Textarea } from '@/components/ui/textarea';
+import { Checkbox } from '@/components/ui/checkbox';
+import { ArrowLeft, Calendar, Plus, Trash2, RefreshCw, Pencil, Check } from 'lucide-react';
 import { toast } from 'sonner';
 import { Madre } from '@/types';
 import { formatFecha } from '@/lib/fechas';
@@ -34,10 +36,24 @@ const estadoLabels: Record<Madre['estado'], string> = {
 const DetalleMadrePage = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const { obtenerMadre, obtenerCiclosMadre, obtenerCicloActual, descartarMadre, rolNube } = useGranja();
+  const { obtenerMadre, obtenerCiclosMadre, obtenerCicloActual, descartarMadre, actualizarMadre, rolNube } = useGranja();
   
   const [showDescarteDialog, setShowDescarteDialog] = useState(false);
   const [motivoDescarte, setMotivoDescarte] = useState('');
+  const [pesoDescarte, setPesoDescarte] = useState('');
+  const [destinoDescarte, setDestinoDescarte] = useState('');
+  const [showEditar, setShowEditar] = useState(false);
+  const [editData, setEditData] = useState({
+    fechaNacimiento: '',
+    areteMadre: '',
+    aretePadre: '',
+    raza: '',
+    color: '',
+    procedencia: '',
+    numeroTetas: '',
+    lineaAbuela: false,
+    observaciones: '',
+  });
 
   const madre = obtenerMadre(id!);
   const ciclos = obtenerCiclosMadre(id!);
@@ -67,11 +83,50 @@ const DetalleMadrePage = () => {
       toast.error('Indica el motivo del descarte');
       return;
     }
-    descartarMadre(madre.id, motivoDescarte.trim());
+    const peso = parseFloat(pesoDescarte.replace(',', '.'));
+    descartarMadre(madre.id, motivoDescarte.trim(), {
+      pesoDescarte: Number.isFinite(peso) && peso > 0 ? peso : undefined,
+      destinoDescarte: destinoDescarte.trim() || undefined,
+    });
     toast.success('Madre marcada como descartada');
     setShowDescarteDialog(false);
     navigate('/madres');
   };
+
+  const abrirEditar = () => {
+    setEditData({
+      fechaNacimiento: madre.fechaNacimiento ?? '',
+      areteMadre: madre.areteMadre ?? '',
+      aretePadre: madre.aretePadre ?? '',
+      raza: madre.raza ?? '',
+      color: madre.color ?? '',
+      procedencia: madre.procedencia ?? '',
+      numeroTetas: madre.numeroTetas !== undefined ? String(madre.numeroTetas) : '',
+      lineaAbuela: !!madre.lineaAbuela,
+      observaciones: madre.observaciones ?? '',
+    });
+    setShowEditar(true);
+  };
+
+  const handleGuardarEdicion = (e: React.FormEvent) => {
+    e.preventDefault();
+    actualizarMadre(madre.id, {
+      fechaNacimiento: editData.fechaNacimiento || undefined,
+      areteMadre: editData.areteMadre.trim().toUpperCase() || undefined,
+      aretePadre: editData.aretePadre.trim() || undefined,
+      raza: editData.raza.trim() || undefined,
+      color: editData.color.trim() || undefined,
+      procedencia: editData.procedencia.trim() || undefined,
+      numeroTetas: editData.numeroTetas ? parseInt(editData.numeroTetas, 10) : undefined,
+      lineaAbuela: editData.lineaAbuela || undefined,
+      observaciones: editData.observaciones.trim() || undefined,
+    });
+    toast.success('Datos actualizados');
+    setShowEditar(false);
+  };
+
+  const setEdit = (campo: keyof typeof editData) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
+    setEditData(prev => ({ ...prev, [campo]: e.target.value }));
 
   const puedeIniciarCiclo = madre.estado === 'vacia' || madre.estado === 'activa';
 
@@ -93,9 +148,12 @@ const DetalleMadrePage = () => {
           <CardHeader className="pb-3">
             <div className="flex items-center justify-between">
               <CardTitle className="text-2xl">{madre.arete}</CardTitle>
-              <Badge variant={madre.estado === 'descartada' ? 'destructive' : 'default'}>
-                {estadoLabels[madre.estado]}
-              </Badge>
+              <div className="flex items-center gap-2">
+                {madre.lineaAbuela && <Badge variant="secondary">Línea abuela</Badge>}
+                <Badge variant={madre.estado === 'descartada' ? 'destructive' : 'default'}>
+                  {estadoLabels[madre.estado]}
+                </Badge>
+              </div>
             </div>
           </CardHeader>
           <CardContent className="space-y-3">
@@ -114,6 +172,20 @@ const DetalleMadrePage = () => {
                 {madre.aretePadre && <span>Padre: {madre.aretePadre}</span>}
               </div>
             )}
+            {(madre.raza || madre.color || madre.procedencia || madre.numeroTetas !== undefined) && (
+              <div className="text-sm text-muted-foreground grid grid-cols-2 gap-2">
+                {madre.raza && <span>Raza: {madre.raza}</span>}
+                {madre.color && <span>Color: {madre.color}</span>}
+                {madre.procedencia && <span>Procedencia: {madre.procedencia}</span>}
+                {madre.numeroTetas !== undefined && <span>Tetas: {madre.numeroTetas}</span>}
+              </div>
+            )}
+            {madre.estado === 'descartada' && (madre.pesoDescarte !== undefined || madre.destinoDescarte) && (
+              <div className="text-sm text-muted-foreground grid grid-cols-2 gap-2">
+                {madre.pesoDescarte !== undefined && <span>Peso al descarte: {madre.pesoDescarte} kg</span>}
+                {madre.destinoDescarte && <span>Destino: {madre.destinoDescarte}</span>}
+              </div>
+            )}
             {madre.observaciones && (
               <p className="text-sm text-muted-foreground bg-muted p-3 rounded-lg whitespace-pre-wrap break-words">
                 {madre.observaciones}
@@ -127,6 +199,13 @@ const DetalleMadrePage = () => {
             </div>
           </CardContent>
         </Card>
+
+        {puede(rolNube, 'editarMadre') && (
+          <Button variant="outline" size="sm" className="h-9" onClick={abrirEditar}>
+            <Pencil className="h-4 w-4 mr-2" />
+            Editar datos
+          </Button>
+        )}
 
         {/* Acciones principales */}
         {madre.estado !== 'descartada' && (
@@ -215,6 +294,27 @@ const DetalleMadrePage = () => {
               onChange={(e) => setMotivoDescarte(e.target.value)}
             />
           </div>
+          <div className="grid grid-cols-2 gap-3">
+            <div className="space-y-2">
+              <Label htmlFor="pesoDescarte">Peso (kg)</Label>
+              <Input
+                id="pesoDescarte"
+                inputMode="decimal"
+                placeholder="Ej: 220"
+                value={pesoDescarte}
+                onChange={(e) => setPesoDescarte(e.target.value.replace(/[^\d.,]/g, ''))}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="destinoDescarte">Destino</Label>
+              <Input
+                id="destinoDescarte"
+                placeholder="Vendido a / murió…"
+                value={destinoDescarte}
+                onChange={(e) => setDestinoDescarte(e.target.value)}
+              />
+            </div>
+          </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setShowDescarteDialog(false)}>
               Cancelar
@@ -225,8 +325,83 @@ const DetalleMadrePage = () => {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      {/* Editar datos */}
+      <Dialog open={showEditar} onOpenChange={setShowEditar}>
+        <DialogContent className="max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Editar datos de {madre.arete}</DialogTitle>
+            <DialogDescription>El arete no se puede cambiar.</DialogDescription>
+          </DialogHeader>
+          <form onSubmit={handleGuardarEdicion} className="space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="editFechaNac">Fecha de Nacimiento</Label>
+              <Input id="editFechaNac" type="date" value={editData.fechaNacimiento} onChange={setEdit('fechaNacimiento')} />
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-2">
+                <Label htmlFor="editAreteMadre">Arete de la Madre</Label>
+                <Input id="editAreteMadre" value={editData.areteMadre} onChange={setEdit('areteMadre')} />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="editPadre">Padre</Label>
+                <Input id="editPadre" value={editData.aretePadre} onChange={setEdit('aretePadre')} />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="editRaza">Raza</Label>
+                <Input id="editRaza" value={editData.raza} onChange={setEdit('raza')} />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="editColor">Color</Label>
+                <Input id="editColor" value={editData.color} onChange={setEdit('color')} />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="editProcedencia">Procedencia</Label>
+                <Input id="editProcedencia" value={editData.procedencia} onChange={setEdit('procedencia')} />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="editTetas">Número de tetas</Label>
+                <Input
+                  id="editTetas"
+                  inputMode="numeric"
+                  value={editData.numeroTetas}
+                  onChange={(e) => setEditData(prev => ({ ...prev, numeroTetas: e.target.value.replace(/\D/g, '') }))}
+                />
+              </div>
+            </div>
+            <div className="flex items-center gap-2">
+              <Checkbox
+                id="editLineaAbuela"
+                checked={editData.lineaAbuela}
+                onCheckedChange={(v) => setEditData(prev => ({ ...prev, lineaAbuela: v === true }))}
+              />
+              <Label htmlFor="editLineaAbuela">Línea abuela</Label>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="editObsMadre">Observaciones</Label>
+              <Textarea id="editObsMadre" value={editData.observaciones} onChange={setEdit('observaciones')} rows={3} />
+            </div>
+            <DialogFooter className="gap-2">
+              <Button type="button" variant="outline" onClick={() => setShowEditar(false)}>
+                Cancelar
+              </Button>
+              <Button type="submit">
+                <Check className="h-4 w-4 mr-2" />
+                Guardar cambios
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
     </PageLayout>
   );
 };
 
-export default DetalleMadrePage;
+// Con key, cambiar de ruta (p. ej. con Atrás) reinicia diálogos y formularios:
+// así nunca se guardan datos de una ficha en otra.
+const DetalleMadrePageConClave = () => {
+  const { id } = useParams<{ id: string }>();
+  return <DetalleMadrePage key={id} />;
+};
+
+export default DetalleMadrePageConClave;

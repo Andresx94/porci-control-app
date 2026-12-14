@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { ArrowLeft } from 'lucide-react';
 import { toast } from 'sonner';
@@ -19,6 +20,11 @@ const NuevaMadrePage = () => {
     fechaNacimiento: '',
     areteMadre: '',
     aretePadre: '',
+    raza: '',
+    color: '',
+    procedencia: '',
+    numeroTetas: '',
+    lineaAbuela: false,
     observaciones: '',
   });
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -39,6 +45,11 @@ const NuevaMadrePage = () => {
         fechaNacimiento: formData.fechaNacimiento || undefined,
         areteMadre: formData.areteMadre.trim().toUpperCase() || undefined,
         aretePadre: formData.aretePadre.trim() || undefined,
+        raza: formData.raza.trim() || undefined,
+        color: formData.color.trim() || undefined,
+        procedencia: formData.procedencia.trim() || undefined,
+        numeroTetas: formData.numeroTetas ? parseInt(formData.numeroTetas, 10) : undefined,
+        lineaAbuela: formData.lineaAbuela || undefined,
         estado: 'vacia',
         observaciones: formData.observaciones.trim() || undefined,
       });
@@ -111,6 +122,44 @@ const NuevaMadrePage = () => {
                   />
                 </div>
               </div>
+
+              <details className="rounded-lg border border-border p-3">
+                <summary className="cursor-pointer text-sm font-medium">Más datos (opcional)</summary>
+                <div className="space-y-4 mt-4">
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                      <Label htmlFor="raza">Raza</Label>
+                      <Input id="raza" value={formData.raza} onChange={set('raza')} />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="color">Color</Label>
+                      <Input id="color" value={formData.color} onChange={set('color')} />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="procedencia">Procedencia</Label>
+                      <Input id="procedencia" value={formData.procedencia} onChange={set('procedencia')} />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="numeroTetas">Número de tetas</Label>
+                      <Input
+                        id="numeroTetas"
+                        inputMode="numeric"
+                        placeholder="Ej: 14"
+                        value={formData.numeroTetas}
+                        onChange={(e) => setFormData(prev => ({ ...prev, numeroTetas: e.target.value.replace(/\D/g, '') }))}
+                      />
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Checkbox
+                      id="lineaAbuela"
+                      checked={formData.lineaAbuela}
+                      onCheckedChange={(v) => setFormData(prev => ({ ...prev, lineaAbuela: v === true }))}
+                    />
+                    <Label htmlFor="lineaAbuela">Línea abuela</Label>
+                  </div>
+                </div>
+              </details>
 
               <div className="space-y-2">
                 <Label htmlFor="observaciones">Observaciones</Label>

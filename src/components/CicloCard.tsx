@@ -68,8 +68,14 @@ export function CicloCard({ ciclo, onClick }: CicloCardProps) {
             <Baby className="h-4 w-4" />
             <span>
               Parto: {formatFecha(ciclo.fechaPartoReal)}{' '}
-              ({ciclo.nacidosVivos} vivos / {ciclo.nacidosTotales} total)
+              ({ciclo.nacidosVivos} vivos / {ciclo.nacidosTotales} total{ciclo.ballicos ? ` · ${ciclo.ballicos} ballicos` : ''})
             </span>
+          </div>
+        )}
+
+        {ciclo.fechaPartoReal && (ciclo.sala || ciclo.jaula) && (
+          <div className="pl-6 text-muted-foreground">
+            {[ciclo.sala && `Sala ${ciclo.sala}`, ciclo.jaula && `Jaula ${ciclo.jaula}`].filter(Boolean).join(' · ')}
           </div>
         )}
         
