@@ -65,7 +65,7 @@ const MadresPage = () => {
     if (ciclos.length === 0) return 'Sin ciclos registrados';
     const ultimo = ciclos[0];
     const intento = ultimo.intento > 1 ? ` (${ultimo.intento}° intento)` : '';
-    const estado = ultimo.estadoCiclo === 'fallido' ? 'no preñó' : ultimo.estadoCiclo;
+    const estado = ultimo.estadoCiclo === 'fallido' ? 'no preñó' : ultimo.estadoCiclo === 'sin_datos' ? 'sin datos' : ultimo.estadoCiclo;
     return `Ciclo #${ultimo.numeroCiclo}${intento} - ${estado}`;
   };
 

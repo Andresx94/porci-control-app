@@ -1,9 +1,9 @@
 import { Alerta, Ciclo, Madre } from '@/types';
+import { esCicloActivo } from '@/lib/ciclos';
 import { DIAS_PROXIMO_PARTO, diasEntre, sumarDias } from '@/lib/fechas';
 
 export const DIAS_LISTA_CRUCE = 7;
 
-const ESTADOS_ACTIVOS = ['cruce', 'gestacion', 'parto', 'lactancia'];
 
 function plural(n: number): string {
   return n === 1 ? '1 día' : `${n} días`;
@@ -76,7 +76,7 @@ export function calcularAlertas(
   for (const madre of madres) {
     if (madre.estado !== 'vacia') continue;
     const propios = ciclos.filter(c => c.madreId === madre.id);
-    if (propios.some(c => ESTADOS_ACTIVOS.includes(c.estadoCiclo))) continue;
+    if (propios.some(esCicloActivo)) continue;
     const fechaCierre = (c: Ciclo) =>
       c.estadoCiclo === 'fallido' ? (c.fechaFallo || c.fechaCruce) : c.fechaDestete;
     const ultimo = propios

@@ -17,6 +17,7 @@ const estadoLabels: Record<Ciclo['estadoCiclo'], string> = {
   lactancia: 'Lactancia',
   finalizado: 'Finalizado',
   fallido: 'No preñó',
+  sin_datos: 'Sin datos',
 };
 
 const estadoVariants: Record<Ciclo['estadoCiclo'], 'default' | 'secondary' | 'destructive' | 'outline'> = {
@@ -26,6 +27,7 @@ const estadoVariants: Record<Ciclo['estadoCiclo'], 'default' | 'secondary' | 'de
   lactancia: 'secondary',
   finalizado: 'outline',
   fallido: 'destructive',
+  sin_datos: 'secondary',
 };
 
 export function CicloCard({ ciclo, onClick }: CicloCardProps) {

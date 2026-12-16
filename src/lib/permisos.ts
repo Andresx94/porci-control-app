@@ -11,6 +11,7 @@ export type Accion =
   | 'descartarMadre'
   | 'crearCruce'
   | 'editarCruce'
+  | 'corregirCiclo'
   | 'registrarParto'
   | 'registrarDestete'
   | 'registrarFallo'

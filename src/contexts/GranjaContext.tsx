@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
 import { Madre, Ciclo, Alerta, Traspaso, Tratamiento, EstadisticasDashboard, EstadoMadre, DatosCruce, DatosParto, DatosDestete, DatosFallo } from '@/types';
-import { ordenarCiclos, siguienteCiclo } from '@/lib/ciclos';
+import { aplicarCorreccion, CorreccionCiclo, esCicloActivo, estadoMadreTrasCorregir, ordenarCiclos, siguienteCiclo } from '@/lib/ciclos';
 import { calcularFechasCiclo, esProximaAParir, hoyISO } from '@/lib/fechas';
 import { alertasIguales, calcularAlertas } from '@/lib/alertas';
 import { cargarDatos, CLAVES, contarPendientes, Conflicto, esDemo, guardarLista, guardarPreferencia, leerConflictos, leerPreferencia } from '@/lib/datos';
@@ -61,6 +61,7 @@ interface GranjaContextType {
   iniciarCiclo: (madreId: string, datosCruce: DatosCruce) => Ciclo;
   editarCruce: (cicloId: string, datosCruce: DatosCruce) => void;
   marcarFallido: (cicloId: string, datos: DatosFallo) => void;
+  corregirCiclo: (cicloId: string, correccion: CorreccionCiclo) => string | null;
   proximoCiclo: (madreId: string) => { numeroCiclo: number; intento: number };
   registrarParto: (cicloId: string, datosParto: DatosParto) => void;
   registrarDestete: (cicloId: string, datosDestete: DatosDestete) => void;
@@ -456,6 +457,23 @@ export function GranjaProvider({ children }: { children: React.ReactNode }) {
     cambiarEstadoMadre(ciclo.madreId, 'vacia');
   }, [ciclos, cambiarEstadoMadre, denegarCiclo]);
 
+  // Solo dueño. Devuelve el motivo si no se pudo corregir, o null si quedó guardado.
+  const corregirCiclo = useCallback((cicloId: string, correccion: CorreccionCiclo): string | null => {
+    if (denegar('corregirCiclo')) return 'Tu acceso de trabajador no permite esta acción';
+    const ciclo = ciclos.find(c => c.id === cicloId);
+    if (!ciclo) return 'Ciclo no encontrado';
+    const delaMadre = ciclos.filter(c => c.madreId === ciclo.madreId);
+    const r = aplicarCorreccion(ciclo, delaMadre, correccion, hoyISO());
+    if (r.ok === false) return r.error;
+
+    setCiclos(prev => prev.map(c => c.id === cicloId ? r.ciclo : c));
+    // El estado de la madre sigue a su ciclo más reciente (una descartada no se toca).
+    const estadoMadre = estadoMadreTrasCorregir(r.ciclo, delaMadre);
+    const madre = madres.find(m => m.id === ciclo.madreId);
+    if (estadoMadre && madre && madre.estado !== 'descartada') cambiarEstadoMadre(ciclo.madreId, estadoMadre);
+    return null;
+  }, [ciclos, madres, cambiarEstadoMadre, denegar]);
+
   const proximoCiclo = useCallback((madreId: string) => {
     return siguienteCiclo(ciclos.filter(c => c.madreId === madreId));
   }, [ciclos]);
@@ -552,7 +570,7 @@ export function GranjaProvider({ children }: { children: React.ReactNode }) {
   }, [ciclos]);
 
   const obtenerCicloActual = useCallback((madreId: string) => {
-    return ciclos.find(c => c.madreId === madreId && c.estadoCiclo !== 'finalizado' && c.estadoCiclo !== 'fallido');
+    return ciclos.find(c => c.madreId === madreId && esCicloActivo(c));
   }, [ciclos]);
 
   // Acciones Alertas
@@ -573,6 +591,7 @@ export function GranjaProvider({ children }: { children: React.ReactNode }) {
       iniciarCiclo,
       editarCruce,
       marcarFallido,
+      corregirCiclo,
       proximoCiclo,
       registrarParto,
       registrarDestete,

@@ -2,7 +2,7 @@
 
 export type EstadoMadre = 'activa' | 'gestacion' | 'lactancia' | 'vacia' | 'descartada';
 
-export type EstadoCiclo = 'cruce' | 'gestacion' | 'parto' | 'lactancia' | 'finalizado' | 'fallido';
+export type EstadoCiclo = 'cruce' | 'gestacion' | 'parto' | 'lactancia' | 'finalizado' | 'fallido' | 'sin_datos';
 
 export type TipoCruce = 'monta_natural' | 'inseminacion';
 

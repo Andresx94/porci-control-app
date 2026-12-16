@@ -3,7 +3,7 @@ import { Accion, cicloVacioPara, puede } from '@/lib/permisos';
 import type { Ciclo } from '@/types';
 
 const TODAS: Accion[] = [
-  'ver', 'crearMadre', 'editarMadre', 'descartarMadre', 'crearCruce', 'editarCruce',
+  'ver', 'crearMadre', 'editarMadre', 'descartarMadre', 'crearCruce', 'editarCruce', 'corregirCiclo',
   'registrarParto', 'registrarDestete', 'registrarFallo', 'registrarTraspaso', 'registrarTratamiento',
   'quitarTraspasoTratamiento', 'verReportes',
   'exportarImportar', 'borrarDatos', 'verDemo', 'gestionarTrabajadores', 'verAjustesGranja',
@@ -23,7 +23,7 @@ describe('puede', () => {
   });
 
   it('el trabajador no crea madres, no edita, no descarta ni ve reportes o trabajadores', () => {
-    for (const a of ['crearMadre', 'editarMadre', 'descartarMadre', 'editarCruce', 'verReportes',
+    for (const a of ['crearMadre', 'editarMadre', 'descartarMadre', 'editarCruce', 'corregirCiclo', 'verReportes',
       'exportarImportar', 'borrarDatos', 'verDemo', 'gestionarTrabajadores', 'verAjustesGranja', 'quitarTraspasoTratamiento'] as Accion[]) {
       expect(puede('operario', a)).toBe(false);
     }

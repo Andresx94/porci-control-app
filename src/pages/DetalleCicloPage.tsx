@@ -28,7 +28,8 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
-import { ArrowLeft, Baby, Calendar, Users, Check, Syringe, Pencil, XCircle, Plus, Trash2, ArrowLeftRight, Stethoscope } from 'lucide-react';
+import { ArrowLeft, Baby, Calendar, Users, Check, Syringe, Pencil, XCircle, Plus, Trash2, ArrowLeftRight, Stethoscope, HelpCircle } from 'lucide-react';
+import { CorregirCicloDialog } from '@/components/CorregirCicloDialog';
 import { toast } from 'sonner';
 import { Ciclo, DestinoTratamiento, MOTIVOS_FALLO, MotivoFallo, TipoCruce, TipoTraspaso } from '@/types';
 import { formatFecha as fmt, hoyISO, sumarDias } from '@/lib/fechas';
@@ -40,6 +41,7 @@ const estadoLabels: Record<Ciclo['estadoCiclo'], string> = {
   lactancia: 'Lactancia',
   finalizado: 'Finalizado',
   fallido: 'No preñó',
+  sin_datos: 'Sin datos',
 };
 
 const Observaciones = ({ texto }: { texto?: string }) => texto ? (
@@ -52,7 +54,7 @@ const Observaciones = ({ texto }: { texto?: string }) => texto ? (
 const DetalleCicloPage = () => {
   const { id: madreId, cicloId } = useParams<{ id: string; cicloId: string }>();
   const navigate = useNavigate();
-  const { obtenerMadre, ciclos, editarCruce, marcarFallido, registrarParto, registrarDestete, agregarTraspaso, quitarTraspaso, agregarTratamiento, quitarTratamiento, rolNube } = useGranja();
+  const { obtenerMadre, ciclos, editarCruce, marcarFallido, corregirCiclo, registrarParto, registrarDestete, agregarTraspaso, quitarTraspaso, agregarTratamiento, quitarTratamiento, rolNube } = useGranja();
   
   const madre = obtenerMadre(madreId!);
   const ciclo = ciclos.find(c => c.id === cicloId);
@@ -61,6 +63,7 @@ const DetalleCicloPage = () => {
   const [showDesteteForm, setShowDesteteForm] = useState(false);
   const [showEditarCruce, setShowEditarCruce] = useState(false);
   const [showFallo, setShowFallo] = useState(false);
+  const [showCorregir, setShowCorregir] = useState(false);
   const [falloData, setFalloData] = useState({
     fechaFallo: hoyISO(),
     motivoFallo: 'repitio_celo' as MotivoFallo,
@@ -257,6 +260,13 @@ const DetalleCicloPage = () => {
   const traspasos = ciclo.traspasos ?? [];
   const tratamientos = ciclo.tratamientos ?? [];
   const puedeQuitar = puede(rolNube, 'quitarTraspasoTratamiento');
+  const puedeCorregir = puede(rolNube, 'corregirCiclo');
+  const botonCorregir = puedeCorregir ? (
+    <Button variant="outline" size="sm" className="h-8" onClick={() => setShowCorregir(true)}>
+      <Pencil className="h-3.5 w-3.5 mr-1.5" />
+      Corregir
+    </Button>
+  ) : null;
 
   const updateNacidos = (field: 'nacidosVivos' | 'nacidosMuertos' | 'momias', value: number) => {
     setPartoData(prev => {
@@ -308,14 +318,32 @@ const DetalleCicloPage = () => {
             {/* Intento fallido */}
             {ciclo.estadoCiclo === 'fallido' && (
               <div className="p-3 bg-destructive/10 rounded-lg space-y-2">
-                <div className="flex items-center gap-2 font-medium text-destructive">
-                  <XCircle className="h-4 w-4" />
-                  No preñó
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 font-medium text-destructive">
+                    <XCircle className="h-4 w-4" />
+                    No preñó
+                  </div>
+                  {botonCorregir}
                 </div>
                 <div className="text-sm text-muted-foreground grid grid-cols-2 gap-2">
                   <span>Fecha: {fmt(ciclo.fechaFallo)}</span>
                   <span>Motivo: {ciclo.motivoFallo ? MOTIVOS_FALLO[ciclo.motivoFallo] : '—'}</span>
                 </div>
+                <Observaciones texto={ciclo.observacionesFallo} />
+              </div>
+            )}
+
+            {/* Resultado desconocido */}
+            {ciclo.estadoCiclo === 'sin_datos' && (
+              <div className="p-3 bg-muted rounded-lg space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 font-medium">
+                    <HelpCircle className="h-4 w-4" />
+                    Sin datos
+                  </div>
+                  {botonCorregir}
+                </div>
+                <p className="text-sm text-muted-foreground">No se sabe si parió. Corrígelo cuando tengas el dato.</p>
                 <Observaciones texto={ciclo.observacionesFallo} />
               </div>
             )}
@@ -353,9 +381,12 @@ const DetalleCicloPage = () => {
             {/* Datos de parto si existen */}
             {ciclo.fechaPartoReal && (
               <div className="p-3 bg-secondary/30 rounded-lg space-y-2">
-                <div className="flex items-center gap-2 font-medium">
-                  <Baby className="h-4 w-4" />
-                  Parto
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 font-medium">
+                    <Baby className="h-4 w-4" />
+                    Parto
+                  </div>
+                  {botonCorregir}
                 </div>
                 <div className="text-sm text-muted-foreground grid grid-cols-2 gap-2">
                   <span>Fecha: {fmt(ciclo.fechaPartoReal)}</span>
@@ -374,9 +405,12 @@ const DetalleCicloPage = () => {
             {/* Datos de destete si existen */}
             {ciclo.fechaDestete && (
               <div className="p-3 bg-primary/10 rounded-lg space-y-2">
-                <div className="flex items-center gap-2 font-medium">
-                  <Users className="h-4 w-4" />
-                  Destete
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 font-medium">
+                    <Users className="h-4 w-4" />
+                    Destete
+                  </div>
+                  {botonCorregir}
                 </div>
                 <div className="text-sm text-muted-foreground grid grid-cols-2 gap-2">
                   <span>Fecha: {fmt(ciclo.fechaDestete)}</span>
@@ -729,6 +763,17 @@ const DetalleCicloPage = () => {
           </Card>
         )}
       </div>
+
+      {/* Corregir resultado (solo dueño, con doble confirmación) */}
+      {showCorregir && puedeCorregir && (
+        <CorregirCicloDialog
+          ciclo={ciclo}
+          arete={madre.arete}
+          ciclosMadre={ciclos.filter(c => c.madreId === ciclo.madreId)}
+          onCerrar={() => setShowCorregir(false)}
+          onConfirmar={(correccion) => corregirCiclo(ciclo.id, correccion)}
+        />
+      )}
 
       {/* No preñó */}
       <Dialog open={showFallo} onOpenChange={setShowFallo}>

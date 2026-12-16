@@ -22,8 +22,8 @@ interface TipoFecha {
 
 const vacio = (v?: number) => v ?? '';
 
-// Los intentos que no preñaron no tienen parto, vacuna, enjaule ni destete.
-const activo = (c: Ciclo) => c.estadoCiclo !== 'fallido';
+// Los intentos que no preñaron (o sin resultado conocido) no tienen parto, vacuna, enjaule ni destete.
+const activo = (c: Ciclo) => c.estadoCiclo !== 'fallido' && c.estadoCiclo !== 'sin_datos';
 
 const TIPOS: TipoFecha[] = [
   {
@@ -83,6 +83,7 @@ const ESTADO_CICLO: Record<Ciclo['estadoCiclo'], string> = {
   lactancia: 'Maternidad',
   finalizado: 'Finalizado',
   fallido: 'No preñó',
+  sin_datos: 'Sin datos',
 };
 
 function rangos(hoy: string) {

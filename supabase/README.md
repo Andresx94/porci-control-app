@@ -8,10 +8,11 @@
 4. `20261128000001_trabajadores.sql`: trabajadores. Añade `vence_en` y `nombre` a `miembros`, la tabla `invitaciones`, las funciones `rol_en` y `canjear_invitacion`, y los triggers que limitan al `operario` (Postgres estándar). Redefine `es_miembro` y `es_dueno` para que un acceso vencido deje de valer.
 5. `20261128000002_trabajadores_supabase.sql`: permisos de Supabase para lo anterior.
 6. `20261214000001_campos_excel.sql`: campos nuevos para importar el Excel antiguo (madres: raza, color, procedencia, tetas, línea abuela, peso y destino al descarte; ciclos: ballicos, sala, jaula, causa de bajas, traspasos y tratamientos) y redefine `restringir_operario()` (Postgres estándar).
+7. `20261215000001_estado_sin_datos.sql`: acepta el estado de ciclo `sin_datos` (resultado desconocido, para ciclos importados) en el check de `ciclos.estado_ciclo` (Postgres estándar).
 En un VPS solo se reemplazan la 3 y la 5.
 
 ## Aplicarlas
-Pegar todas en orden en el SQL Editor del panel de Supabase, o `supabase db push` con la CLI. Si ya aplicaste las anteriores, pega solo la 6.
+Pegar todas en orden en el SQL Editor del panel de Supabase, o `supabase db push` con la CLI. Si ya aplicaste las anteriores, pega solo la 7 (y la 6 si falta).
 
 ## Registro cerrado
 Authentication → Sign In / Providers → desactivar "Allow new users to sign up".

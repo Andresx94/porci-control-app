@@ -394,10 +394,14 @@ def construir_ciclo(fila, madre, cruce, numero_ciclo, intento, rep):
                 f'{madre["arete"]} ciclo {numero_ciclo} (Sheet2 fila {fila.nro}): hay datos de destete sin fecha real')
     elif cruce_mas_125 >= HOY_ISO:
         c['estadoCiclo'] = 'gestacion'
+    elif fecha_vacia and 0 <= (date.fromisoformat(fecha_vacia) - date.fromisoformat(cruce)).days <= 160:
+        # Sin parto pero con FECHA VACIA anotada: quedó vacía ese día.
+        c.update({'estadoCiclo': 'fallido', 'fechaFallo': fecha_vacia,
+                  'motivoFallo': 'otro', 'observacionesFallo': 'Vacía (Excel)'})
     else:
-        c.update({'estadoCiclo': 'fallido', 'motivoFallo': 'otro',
-                  'observacionesFallo': 'Sin datos de parto en el Excel',
-                  'fechaFallo': sumar_dias(cruce, 115)})
+        # El Excel solo tiene el servicio: no se sabe si parió ni si quedó vacía.
+        c.update({'estadoCiclo': 'sin_datos',
+                  'observacionesFallo': 'Sin datos en el Excel: no se sabe si parió'})
         rep['fallido_sin_datos'].append(f'{madre["arete"]} ciclo {numero_ciclo}: servicio {cruce} (Sheet2 fila {fila.nro})')
         if datos_destete:
             rep['destete_sin_fecha'].append(
@@ -568,8 +572,7 @@ def main(ruta_excel, ruta_salida):
             # Último servicio reciente sin parto anotado: puede que el Excel no esté al día.
             # Queda en gestación para que la app avise del parto atrasado y alguien lo confirme.
             u = cl[-1]
-            if (u.get('observacionesFallo') == 'Sin datos de parto en el Excel'
-                    and u['fechaCruce'] >= sumar_dias(HOY_ISO, -180)):
+            if u['estadoCiclo'] == 'sin_datos' and u['fechaCruce'] >= sumar_dias(HOY_ISO, -180):
                 for k in ('motivoFallo', 'observacionesFallo', 'fechaFallo'):
                     u.pop(k, None)
                 u['estadoCiclo'] = 'gestacion'
@@ -663,7 +666,7 @@ def escribir_reporte(ruta, madres, ciclos, rep, n_act, n_desc, n_creadas, n_tras
          f'- Madres creadas desde las fichas: {n_creadas}',
          f'- Madres en el JSON: {len(madres)}',
          f'- Ciclos: {len(ciclos)}']
-    for k in ('gestacion', 'lactancia', 'finalizado', 'fallido'):
+    for k in ('gestacion', 'lactancia', 'finalizado', 'fallido', 'sin_datos'):
         L.append(f'  - {k}: {est.get(k, 0)}')
     L += [f'- Traspasos: {n_tras}', f'- Tratamientos: {n_trat}', '']
 
@@ -682,7 +685,7 @@ def escribir_reporte(ruta, madres, ciclos, rep, n_act, n_desc, n_creadas, n_tras
     seccion('Tratamientos sin texto (omitidos)', rep['tratamiento_sin_texto'])
     seccion("Ciclos 'finalizado' sin destete real", rep['finalizado_sin_destete'])
     seccion('Ciclos con datos de destete sin fecha de destete real', rep['destete_sin_fecha'])
-    seccion("Ciclos fallidos por 'sin datos de parto'", rep['fallido_sin_datos'])
+    seccion("Ciclos sin datos (solo el servicio)", rep['fallido_sin_datos'])
     seccion("Últimos servicios sin parto anotado, dejados en gestación (confirmar en la app)",
             rep['gestacion_sin_parto'])
 
